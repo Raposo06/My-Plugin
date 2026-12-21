@@ -2,9 +2,9 @@
 
 > **Maintenance:** kept in sync from the repo. Updated when something
 > *meaningful* changes (architecture, stack, security model, major features, or
-> implemented/remaining status) — not on every commit. Last reviewed: 2026-08-22.
+> implemented/remaining status) — not on every commit. Last reviewed: 2026-12-21.
 
-A personal Claude Code plugin, plus the single-plugin marketplace that distributes it. It bundles self-hosted infrastructure MCP servers (Obsidian, Cloudflare, Coolify) with a set of engineering-workflow skills, so the same tooling and working style follow David across every project.
+A personal Claude Code plugin, plus the single-plugin marketplace that distributes it. It bundles a set of engineering-workflow skills, so the same working style follows David across every project. It ships no MCP servers (removed 2026-12-21).
 
 ## Index
 
@@ -17,22 +17,14 @@ A personal Claude Code plugin, plus the single-plugin marketplace that distribut
 
 ## How it works
 
-`foxcore-plugin/` is the source. It is built into a zip, uploaded to the account marketplace, and **run from that remote copy**, never from this folder.
+`foxcore-plugin/` is the source, and on a machine set up as described in [operations.md](operations.md) it is also what runs. The repo root is added to Claude Code as a local-directory marketplace, so the plugin is read in place at every session start: no build, no upload, no version bump.
 
 ```
-foxcore-plugin/          source of truth
-  → build-plugin.ps1     esbuild bundles each extension, strips node_modules, zips
-  → foxcore.plugin       ~490 KB zip at the repo root
-  → upload in desktop app
-  → ~/.claude/plugins/marketplaces/local-desktop-app-uploads/foxcore/   what actually runs
+.claude-plugin/marketplace.json   local-directory marketplace "foxcore"
+  → foxcore-plugin/               read in place by Claude Code (CLI and desktop Code tab)
 ```
 
-The local-versus-remote split is the single most important thing to know about this repo, and the cause of its most expensive trap. Edits are inert until re-upload.
-
-Two structural constraints shape everything else, both covered in [decisions.md](decisions.md):
-
-- MCP servers ship as **esbuild bundles**, because the loader rejects `@`-scoped paths in the zip but bare `node index.js` can't resolve dependencies without them.
-- Skills are plain markdown and need no build step, but are still subject to the same upload gate.
+`build-plugin.ps1` still produces `foxcore.plugin`, a zip needed only to upload the plugin to a claude.ai account.
 
 ## Stack
 
@@ -40,11 +32,8 @@ Two structural constraints shape everything else, both covered in [decisions.md]
 |---|---|---|
 | Plugin manifest | `foxcore-plugin/.claude-plugin/plugin.json` | name, version, description |
 | Marketplace manifest | `.claude-plugin/marketplace.json` | single entry pointing at `./foxcore-plugin` |
-| MCP config | `foxcore-plugin/.mcp.json` | 6 servers; local ones use `${CLAUDE_PLUGIN_ROOT}` |
-| Local MCP servers | Node, esbuild-bundled to `server/main.mjs` | Cloudflare, Coolify |
-| Remote MCP servers | HTTP / npx | Obsidian, n8n, Phoenix, OpenRouter |
 | Skills | Markdown, `SKILL.md` + reference files | see below |
-| Build | `build-plugin.ps1` (PowerShell) | bundles, zips, self-verifies |
+| Build | `build-plugin.ps1` (PowerShell) | optional zip for upload, self-verifies |
 
 ## Skills
 
@@ -55,7 +44,6 @@ Two structural constraints shape everything else, both covered in [decisions.md]
 | `codebase-design` | model or `/` | Deep-module vocabulary (module, interface, depth, seam, leverage, locality) |
 | `domain-modeling` | model or `/` | Builds `CONTEXT.md` and appends to `docs/decisions.md` |
 | `docs-framework` | model or `/` | Instantiates this docs framework into another project |
-| `unslop` | model or `/` | Strips AI tells from writing |
 | `improve-codebase-architecture` | **`/` only** | Scans for deepening opportunities, renders an HTML report, hands off to `grill-me` |
 | `thermo-nuclear-code-quality-review` | **`/` only** | Aggressive maintainability review of a branch |
 
@@ -65,15 +53,13 @@ Four skills are vendored from [mattpocock/skills](https://github.com/mattpocock/
 
 ## Security model
 
-Credentials for the three local MCP servers are read from per-extension `.env` files, gitignored and per-machine. Whether any given clone has them is a runtime fact; a fresh clone has none.
+The plugin needs no credentials.
 
-**Known gap:** the n8n server's bearer token is committed inline in `foxcore-plugin/.mcp.json` instead of coming from `.env`, so it is in git history and inside every built `foxcore.plugin`. Not yet remediated. Rotating it requires the token be moved out of the tracked file first, or it will simply be re-committed.
+**Known exposure:** tokens for the removed servers (Cloudflare, Coolify, Wiki.js, n8n) were committed to this repository, inside `foxcore.plugin` and inline in `.mcp.json`. Deleting the files does not remove them from git history. Treat them as exposed until revoked at each service.
 
 ## Current state
 
-**Implemented:** all six MCP servers wired; eight skills; PowerShell build with self-verification; docs framework adopted (this directory).
+**Implemented:** seven skills; PowerShell build with self-verification; docs framework adopted (this directory).
 
 **Remaining:**
-- Move the n8n bearer token out of `.mcp.json` and rotate it.
-- Refresh `foxcore-plugin/README.md`. Its component table and skill list still describe the three deleted skills (`conkord-decision`, `infrastructure-doc`, `kb-linter`) and omit all eight current ones. Its "Building & packaging" section has now been superseded by [operations.md](operations.md).
-- Re-upload the plugin. Everything from 2026-08-22 is in the repo but not in the running copy.
+- Revoke the old Cloudflare, Coolify, Wiki.js and n8n tokens. Whether this has been done can only be checked at each service.

@@ -14,7 +14,33 @@ last one matters most, because it tells you when to reopen the question.
 
 ---
 
+## 2026-12-21 — Install from a local-directory marketplace
+
+**Decided.** Claude Code installs the plugin from this repo folder, added as a marketplace at user scope. Uploading `foxcore.plugin` is now optional.
+
+**Why.** A local-directory install is read in place, so edits apply in the next session without a build, upload or version bump. The earlier upload flow made edits inert until re-upload.
+
+**What would reverse it.** Needing the plugin on several machines or in cloud sessions. Adding the GitHub repo as the marketplace would cover other machines, at the cost of pushing before changes apply.
+
+## 2026-12-21 — Remove the `unslop` skill
+
+**Decided.** `skills/unslop` is deleted, leaving seven skills.
+
+**Why.** David asked for it to be removed; no further reason was given.
+
+**What would reverse it.** Wanting the writing-cleanup pass back. The file is in git history.
+
+## 2026-12-21 — Remove every MCP server from the plugin
+
+**Decided.** The plugin ships skills only. `.mcp.json` (Obsidian, Cloudflare, Coolify, n8n, Phoenix, OpenRouter) and `extensions/` (the Cloudflare and Coolify source and bundles) are deleted, and `build-plugin.ps1` no longer runs esbuild.
+
+**Why.** David no longer has a use for them.
+
+**What would reverse it.** Wanting the plugin to carry a tool connection again. The deleted code is in git history, and the entries below record the bundling constraint it had to satisfy.
+
 ## 2026-09-03 — Drop WikiJS, switch to Obsidian for knowledge storage
+
+**Superseded** by 2026-12-21 — Remove every MCP server from the plugin.
 
 **Decided.** The `WikiJS` MCP server, its `extensions/wikijs-extension/` bundle, and every reference to it (`.mcp.json`, README, manifests, stack table) are removed. A new `Obsidian` server replaces it: an HTTP client to the community [MCP Server](https://community.obsidian.md/plugins/mcp-server) plugin running inside Obsidian (`localhost:27123/mcp`), not a bundled extension this repo builds.
 
@@ -55,6 +81,8 @@ last one matters most, because it tells you when to reopen the question.
 **Note.** Refactoring was moved out of the red/green loop as part of this. The skill now points users at `/code-review`, or `/thermo-nuclear-code-quality-review` for a deeper pass, rather than reshaping code mid-cycle. It points in prose because both of those refuse programmatic invocation.
 
 ## 2026-07-02 — Ship MCP servers as esbuild bundles
+
+**Superseded** by 2026-12-21 — Remove every MCP server from the plugin.
 
 **Decided.** Each extension is bundled to a single `server/main.mjs` with all npm dependencies inlined, and `.mcp.json` points at the bundle rather than at `server/index.js`. `node_modules` is deleted before the zip is built.
 

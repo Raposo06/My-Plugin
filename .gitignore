@@ -28,3 +28,6 @@ env/
 # Node
 node_modules/
 *.mcpb
+
+# Old MCP extensions backup - contains .env secrets
+extensions.zip
